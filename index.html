@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trend Radar — AI-Powered Trend Finding Software</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a2e;
+            --bg-card-hover: #222240;
+            --accent-red: #e63946;
+            --accent-red-glow: rgba(230, 57, 70, 0.4);
+            --accent-orange: #ff6b35;
+            --accent-yellow: #ffd60a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0c8;
+            --text-muted: #6b6b8a;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.06);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ===== NOISE OVERLAY ===== */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0.03;
+        }
+
+        /* ===== SCANLINES ===== */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            z-index: 9998;
+            pointer-events: none;
+            background: linear-gradient(to bottom, transparent 0%, transparent 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1) 100%);
+            background-size: 100% 4px;
+            opacity: 0.15;
+            mix-blend-mode: overlay;
+        }
+
+        /* ===== ANIMATED BG ===== */
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            z-index: 0;
+        }
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            width: 600px; height: 600px;
+            top: -200px; left: -100px;
+            background: radial-gradient(circle, var(--accent-red-glow) 0%, transparent 70%);
+            animation: floatBlob 8s ease-in-out infinite;
+        }
+        .hero-bg::after {
+            content: '';
+            position: absolute;
+            width: 500px; height: 500px;
+            bottom: -150px; right: -100px;
+            background: radial-gradient(circle, rgba(255, 107, 53, 0.2) 0%, transparent 70%);
+            animation: floatBlob 10s ease-in-out infinite reverse;
+        }
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -20px) scale(1.05); }
+            66% { transform: translate(-20px, 20px) scale(0.95); }
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+        }
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--accent-red);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .nav-logo span { color: var(--text-primary); }
+        .nav-links { display: flex; gap: 2rem; align-items: center; }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover { color: var(--text-primary); }
+        .nav-cta {
+            background: var(--accent-red) !important;
+            color: #fff !important;
+            padding: 0.5rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 600 !important;
+            transition: all 0.3s !important;
+            box-shadow: 0 0 20px var(--accent-red-glow);
+        }
+        .nav-cta:hover {
+            box-shadow: 0 0 30px var(--accent-red-glow), 0 0 60px rgba(230, 57, 70, 0.2) !important;
+            transform: translateY(-1px);
+        }
+        .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+        .hamburger span { width: 24px; height: 2px; background: var(--text-primary); transition: 0.3s; }
+
+        /* ===== HERO SECTION ===== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 100px 2rem 60px;
+            position: relative;
+        }
+        .hero-content {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-left { display: flex; flex-direction: column; gap: 1.5rem; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(230, 57, 70, 0.1);
+            border: 1px solid rgba(230, 57, 70, 0.3);
+            color: var(--accent-red);
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            width: fit-content;
+        }
+        .badge i { font-size: 0.65rem; animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+            font-weight: 900;
+            line-height: 1.1;
+            letter-spacing: 1px;
+        }
+        .hero-title .trend { color: var(--accent-red); }
+        .hero-title .radar { color: var(--accent-yellow); }
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            max-width: 500px;
+        }
+        .hero-subtitle strong { color: var(--text-primary); font-weight: 600; }
+
+        /* Feature list */
+        .feature-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 0.5rem;
+        }
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+        .feature-item .icon-box {
+            width: 32px; height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(230, 57, 70, 0.15);
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+        .feature-item .icon-box i { color: var(--accent-red); font-size: 0.75rem; }
+        .feature-item strong { color: var(--text-primary); }
+
+        /* CTA Buttons */
+        .cta-group { display: flex; gap: 1rem; margin-top: 0.5rem; flex-wrap: wrap; }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: var(--accent-red);
+            color: #fff;
+            padding: 0.9rem 2rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 25px var(--accent-red-glow);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .btn-primary:hover::before { left: 100%; }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 40px var(--accent-red-glow), 0 0 80px rgba(230, 57, 70, 0.15);
+        }
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 0.9rem 2rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-secondary:hover {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+            background: var(--glass-bg);
+        }
+
+        /* Trust badges */
+        .trust-badges {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .trust-badges span {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+        .trust-icons {
+            display: flex;
+            gap: 1.2rem;
+            align-items: center;
+        }
+        .trust-icons i {
+            font-size: 1.6rem;
+            color: var(--text-muted);
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        .trust-icons i:hover { opacity: 1; }
+
+        /* ===== LAPTOP MOCKUP ===== */
+        .hero-right {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1200px;
+        }
+        .laptop-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 560px;
+            transform: rotateY(-5deg) rotateX(2deg);
+            transition: transform 0.5s ease-out;
+        }
+        .laptop-wrapper:hover { transform: rotateY(0deg) rotateX(0deg); }
+        .laptop-screen {
+            background: var(--bg-secondary);
+            border-radius: 12px 12px 0 0;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-bottom: none;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .laptop-topbar {
+            height: 32px;
+            background: #1a1a2e;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            gap: 6px;
+        }
+        .laptop-topbar .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+        .laptop-topbar .dot.red { background: #ff5f57; }
+        .laptop-topbar .dot.yellow { background: #febc2e; }
+        .laptop-topbar .dot.green { background: #28c840; }
+        .laptop-topbar .url-bar {
+            flex: 1;
+            margin-left: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            color: var(--text-muted);
+        }
+        .laptop-content {
+            padding: 1.2rem;
+            min-height: 300px;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+        }
+        .lc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        .lc-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent-red);
+        }
+        .lc-badge {
+            font-size: 0.55rem;
+            background: rgba(255, 214, 10, 0.15);
+            color: var(--accent-yellow);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .lc-search {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .lc-search input {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px;
+            padding: 0.5rem 0.8rem;
+            color: var(--text-primary);
+            font-size: 0.7rem;
+            outline: none;
+        }
+        .lc-search button {
+            background: var(--accent-red);
+            border: none;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .lc-trends { display: flex; flex-direction: column; gap: 0.5rem; }
+        .lc-trend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 6px;
+            padding: 0.5rem 0.7rem;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+        }
+        .lc-trend-item:hover {
+            border-color: rgba(230, 57, 70, 0.3);
+            background: rgba(230, 57, 70, 0.05);
+        }
+        .lc-trend-rank {
+            color: var(--accent-red);
+            font-weight: 700;
+            font-size: 0.7rem;
+            min-width: 18px;
+        }
+        .lc-trend-bar {
+            flex: 1;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .lc-trend-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-red), var(--accent-orange));
+            border-radius: 2px;
+            animation: barGrow 2s ease-out forwards;
+        }
+        @keyframes barGrow {
+            from { width: 0; }
+        }
+        .lc-trend-pct {
+            font-size: 0.6rem;
+            color: var(--accent-yellow);
+            font-weight: 600;
+            min-width: 30px;
+            text-align: right;
+        }
+        .laptop-base {
+            height: 14px;
+            background: linear-gradient(to bottom, #2a2a3e, #1a1a2e);
+            border-radius: 0 0 4px 4px;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-top: none;
+            position: relative;
+        }
+        .laptop-base::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 6px;
+            background: #2a2a3e;
+            border-radius: 0 0 4px 4px;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-top: none;
+        }
+        .laptop-glow {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 60px;
+            background: radial-gradient(ellipse, var(--accent-red-glow) 0%, transparent 70%);
+            filter: blur(20px);
+            opacity: 0.4;
+        }
+
+        /* ===== STATS SECTION ===== */
+        .stats-section {
+            padding: 4rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .stats-grid {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 2rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        .stat-card:hover {
+            border-color: rgba(230, 57, 70, 0.3);
+            background: rgba(230, 57, 70, 0.03);
+            transform: translateY(-4px);
+        }
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent-red);
+            line-height: 1;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+
+        /* ===== FEATURES SECTION ===== */
+        .features-section {
+            padding: 6rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        .section-tag {
+            font-size: 0.7rem;
+            color: var(--accent-red);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: block;
+        }
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 3vw, 2.5rem);
+            font-weight: 800;
+            line-height: 1.2;
+        }
+        .section-subtitle {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            max-width: 550px;
+            margin: 1rem auto 0;
+        }
+        .features-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+        .feature-card {
+            padding: 2rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        .feature-card:hover::before { opacity: 1; }
+        .feature-card:hover {
+            border-color: rgba(230, 57, 70, 0.2);
+            background: rgba(230, 57, 70, 0.03);
+            transform: translateY(-4px);
+        }
+        .feature-card-icon {
+            width: 48px; height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(230, 57, 70, 0.1);
+            border-radius: 10px;
+            margin-bottom: 1.2rem;
+        }
+        .feature-card-icon i { color: var(--accent-red); font-size: 1.1rem; }
+        .feature-card h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+        .feature-card p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* ===== HOW IT WORKS ===== */
+        .how-section {
+            padding: 6rem 2rem;
+            position: relative;
+            z-index: 1;
+            background: linear-gradient(180deg, transparent 0%, rgba(230, 57, 70, 0.02) 50%, transparent 100%);
+        }
+        .steps-grid {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            position: relative;
+        }
+        .steps-grid::before {
+            content: '';
+            position: absolute;
+            top: 40px;
+            left: 15%;
+            right: 15%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), var(--accent-red), transparent);
+            opacity: 0.2;
+        }
+        .step-card {
+            text-align: center;
+            position: relative;
+        }
+        .step-number {
+            width: 80px; height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent-red);
+            background: var(--bg-primary);
+            border: 2px solid rgba(230, 57, 70, 0.3);
+            border-radius: 50%;
+            position: relative;
+            z-index: 1;
+        }
+        .step-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+        .step-card p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        /* ===== ABOUT CREATOR ===== */
+        .creator-section {
+            padding: 6rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .creator-card {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3rem;
+            padding: 3rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            align-items: center;
+        }
+        .creator-avatar {
+            width: 160px; height: 160px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            color: #fff;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .creator-avatar::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid rgba(230, 57, 70, 0.3);
+        }
+        .creator-info h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        .creator-role {
+            font-size: 0.8rem;
+            color: var(--accent-red);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
+        .creator-info p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 1.2rem;
+        }
+        .creator-stats {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .creator-stat-item {
+            text-align: center;
+        }
+        .creator-stat-item .num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent-yellow);
+        }
+        .creator-stat-item .label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .creator-social {
+            display: flex;
+            gap: 0.8rem;
+        }
+        .creator-social a {
+            width: 36px; height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        .creator-social a:hover {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+            background: rgba(230, 57, 70, 0.1);
+        }
+        .zamboni-brand {
+            margin-top: 1.5rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            opacity: 0.5;
+        }
+
+        /* ===== TESTIMONIALS ===== */
+        .testimonials-section {
+            padding: 6rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .testimonials-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+        .testimonial-card {
+            padding: 2rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        .testimonial-card:hover {
+            border-color: rgba(230, 57, 70, 0.2);
+            transform: translateY(-2px);
+        }
+        .testimonial-stars {
+            display: flex;
+            gap: 0.2rem;
+            margin-bottom: 1rem;
+        }
+        .testimonial-stars i { color: var(--accent-yellow); font-size: 0.8rem; }
+        .testimonial-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 1.2rem;
+            font-style: italic;
+        }
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .testimonial-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .testimonial-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .testimonial-role {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* ===== CTA SECTION ===== */
+        .cta-section {
+            padding: 6rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .cta-box {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+            padding: 4rem 3rem;
+            background: linear-gradient(135deg, rgba(230, 57, 70, 0.1) 0%, rgba(255, 107, 53, 0.05) 100%);
+            border: 1px solid rgba(230, 57, 70, 0.2);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at center, rgba(230, 57, 70, 0.05) 0%, transparent 50%);
+            animation: rotate 20s linear infinite;
+        }
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .cta-box > * { position: relative; z-index: 1; }
+        .cta-box h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+        .cta-box p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto 2rem;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            padding: 3rem 2rem 2rem;
+            border-top: 1px solid var(--border-color);
+            position: relative;
+            z-index: 1;
+        }
+        .footer-content {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .footer-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent-red);
+            letter-spacing: 2px;
+        }
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+        }
+        .footer-links a {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .footer-links a:hover { color: var(--text-primary); }
+        .footer-copy {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            width: 100%;
+            text-align: center;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            max-width: 650px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 2.5rem;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            width: 36px; height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        .modal-close:hover { color: var(--text-primary); border-color: var(--text-muted); }
+        .modal-box h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--accent-red);
+        }
+        .modal-box h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin: 1.2rem 0 0.5rem;
+        }
+        .modal-box p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 0.8rem;
+        }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-card);
+            border: 1px solid rgba(230, 57, 70, 0.3);
+            border-radius: 10px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            z-index: 3000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast i { color: var(--accent-red); font-size: 1.1rem; }
+        .toast span { font-size: 0.85rem; color: var(--text-secondary); }
+
+        /* ===== MOBILE MENU ===== */
+        .mobile-menu {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 15, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 1500;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+        }
+        .mobile-menu.active { display: flex; }
+        .mobile-menu a {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        .mobile-menu a:hover { color: var(--text-primary); }
+        .mobile-menu-close {
+            position: absolute;
+            top: 1.5rem;
+            right: 2rem;
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        /* ===== SCROLL ANIMATION ===== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .hero-content { grid-template-columns: 1fr; gap: 3rem; text-align: center; }
+            .hero-left { align-items: center; }
+            .hero-subtitle { margin: 0 auto; }
+            .feature-list { align-items: center; }
+            .cta-group { justify-content: center; }
+            .trust-badges { justify-content: center; flex-direction: column; gap: 0.8rem; }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .testimonials-grid { grid-template-columns: repeat(2, 1fr); }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .hamburger { display: flex; }
+            .hero { padding: 100px 1.5rem 40px; }
+            .features-grid { grid-template-columns: 1fr; }
+            .testimonials-grid { grid-template-columns: 1fr; }
+            .steps-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+            .steps-grid::before { display: none; }
+            .creator-card { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+            .creator-stats { justify-content: center; }
+            .creator-social { justify-content: center; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+            .stat-card { padding: 1.5rem 0.5rem; }
+            .stat-number { font-size: 1.5rem; }
+            .cta-box { padding: 3rem 1.5rem; }
+            .footer-content { justify-content: center; text-align: center; }
+            .footer-links { flex-wrap: wrap; justify-content: center; }
+            .laptop-wrapper { transform: none; }
+            .laptop-wrapper:hover { transform: none; }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .cta-group { flex-direction: column; width: 100%; }
+            .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Noise overlay -->
+    <svg class="noise-overlay" width="100%" height="100%">
+        <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch"/></filter>
+        <rect width="100%" height="100%" filter="url(#noise)"/>
+    </svg>
+    <div class="scanlines"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-logo">TREND<span>RADAR</span></div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#creator">About</a>
+            <a href="#" id="openPrivacy">Privacy Policy</a>
+            <a href="#cta" class="nav-cta">Get Access</a>
+        </div>
+        <div class="hamburger" id="hamburgerBtn">
+            <span></span><span></span><span></span>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div class="mobile-menu" id="mobileMenu">
+        <button class="mobile-menu-close" id="closeMobile">✕</button>
+        <a href="#features" class="mobile-link">Features</a>
+        <a href="#how-it-works" class="mobile-link">How It Works</a>
+        <a href="#creator" class="mobile-link">About</a>
+        <a href="#" id="openPrivacyMobile">Privacy Policy</a>
+        <a href="#cta" class="btn-primary mobile-link" style="margin-top:1rem;">Get Access Now</a>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <div class="hero-left">
+                <div class="badge"><i class="fas fa-circle"></i> AI-Powered Trend Discovery</div>
+                <h1 class="hero-title">
+                    <span class="trend">TREND</span> <span class="radar">RADAR</span>
+                </h1>
+                <p class="hero-subtitle">
+                    <strong>AI-Powered Software That Finds Hot Trends in Seconds!</strong> Stop guessing what's trending. Let our AI scan 35+ sources and deliver profitable niches straight to your dashboard.
+                </p>
+                <div class="feature-list">
+                    <div class="feature-item">
+                        <div class="icon-box"><i class="fas fa-search"></i></div>
+                        <span><strong>35+ Trend Sources</strong> Scanned in Real-Time</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="icon-box"><i class="fas fa-fire"></i></div>
+                        <span><strong>10 Hot Niches</strong> Delivered Daily!</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="icon-box"><i class="fas fa-bolt"></i></div>
+                        <span><strong>AI Analysis</strong> — Profitability Score for Each Trend</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="icon-box"><i class="fas fa-chart-line"></i></div>
+                        <span><strong>Trend History</strong> — Track Rise & Fall Patterns</span>
+                    </div>
+                </div>
+                <div class="cta-group">
+                    <a href="#cta" class="btn-primary">
+                        <i class="fas fa-rocket"></i> GET TREND RADAR NOW!
+                    </a>
+                    <a href="#how-it-works" class="btn-secondary">
+                        <i class="fas fa-play-circle"></i> See How It Works
+                    </a>
+                </div>
+                <div class="trust-badges">
+                    <span>Trusted Sources</span>
+                    <div class="trust-icons">
+                        <i class="fab fa-google"></i>
+                        <i class="fab fa-youtube"></i>
+                        <i class="fab fa-twitter"></i>
+                        <i class="fab fa-amazon"></i>
+                        <i class="fab fa-reddit"></i>
+                        <i class="fab fa-tiktok"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-right">
+                <div class="laptop-wrapper">
+                    <div class="laptop-screen">
+                        <div class="laptop-topbar">
+                            <div class="dot red"></div>
+                            <div class="dot yellow"></div>
+                            <div class="dot green"></div>
+                            <div class="url-bar">trendradar.ai/dashboard</div>
+                        </div>
+                        <div class="laptop-content">
+                            <div class="lc-header">
+                                <div class="lc-logo">TREND RADAR</div>
+                                <div class="lc-badge">● LIVE</div>
+                            </div>
+                            <div class="lc-search">
+                                <input type="text" placeholder="Search trends..." readonly>
+                                <button>SCAN</button>
+                            </div>
+                            <div class="lc-trends">
+                                <div class="lc-trend-item">
+                                    <span class="lc-trend-rank">#1</span>
+                                    <span>AI Video Generators</span>
+                                    <div class="lc-trend-bar"><div class="lc-trend-bar-fill" style="width:95%"></div></div>
+                                    <span class="lc-trend-pct">95%</span>
+                                </div>
+                                <div class="lc-trend-item">
+                                    <span class="lc-trend-rank">#2</span>
+                                    <span>Sustainable Fashion</span>
+                                    <div class="lc-trend-bar"><div class="lc-trend-bar-fill" style="width:87%"></div></div>
+                                    <span class="lc-trend-pct">87%</span>
+                                </div>
+                                <div class="lc-trend-item">
+                                    <span class="lc-trend-rank">#3</span>
+                                    <span>Smart Home Fitness</span>
+                                    <div class="lc-trend-bar"><div class="lc-trend-bar-fill" style="width:82%"></div></div>
+                                    <span class="lc-trend-pct">82%</span>
+                                </div>
+                                <div class="lc-trend-item">
+                                    <span class="lc-trend-rank">#4</span>
+                                    <span>Pet Tech Gadgets</span>
+                                    <div class="lc-trend-bar"><div class="lc-trend-bar-fill" style="width:76%"></div></div>
+                                    <span class="lc-trend-pct">76%</span>
+                                </div>
+                                <div class="lc-trend-item">
+                                    <span class="lc-trend-rank">#5</span>
+                                    <span>Micro-SaaS Tools</span>
+                                    <div class="lc-trend-bar"><div class="lc-trend-bar-fill" style="width:71%"></div></div>
+                                    <span class="lc-trend-pct">71%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="laptop-base"></div>
+                    <div class="laptop-glow"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section reveal">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" data-target="35">0</div>
+                <div class="stat-label">Trend Sources</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="10">0</div>
+                <div class="stat-label">Niches Daily</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="5000" data-suffix="+">0</div>
+                <div class="stat-label">Active Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="98" data-suffix="%">0</div>
+                <div class="stat-label">Accuracy Rate</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-header reveal">
+            <span class="section-tag">Powerful Features</span>
+            <h2 class="section-title">Everything You Need to<br>Find Winning Trends</h2>
+            <p class="section-subtitle">Our AI engine does the heavy lifting so you can focus on what matters — building profitable businesses around hot trends.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card reveal">
+                <div class="feature-card-icon"><i class="fas fa-globe"></i></div>
+                <h3>35+ Source Scanning</h3>
+                <p>Google Trends, Twitter, Reddit, YouTube, Amazon, TikTok and 30+ more sources scanned simultaneously in real-time.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-card-icon"><i class="fas fa-brain"></i></div>
+                <h3>AI Trend Analysis</h3>
+                <p>Advanced AI algorithms analyze trend velocity, sustainability, and monetization potential to score each opportunity.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-card-icon"><i class="fas fa-fire-flame-curved"></i></div>
+                <h3>Hot Niche Delivery</h3>
+                <p>Receive 10 hand-picked hot niches every single day, complete with profitability scores and entry strategies.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-card-icon"><i class="fas fa-chart-area"></i></div>
+                <h3>Trend History Tracking</h3>
+                <p>Visualize trend lifecycle with historical data — know when a trend is rising, peaking, or declining.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-card-icon"><i class="fas fa-bell"></i></div>
+                <h3>Instant Alerts</h3>
+                <p>Set custom alerts for specific niches or keywords. Get notified the moment a trend starts gaining momentum.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-card-icon"><i class="fas fa-download"></i></div>
+                <h3>Export Reports</h3>
+                <p>Download detailed trend reports in PDF or CSV format. Perfect for presentations, planning, and team sharing.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="how-section" id="how-it-works">
+        <div class="section-header reveal">
+            <span class="section-tag">Simple Process</span>
+            <h2 class="section-title">How Trend Radar Works</h2>
+            <p class="section-subtitle">Three simple steps to discover profitable trends before your competition even knows about them.</p>
+        </div>
+        <div class="steps-grid">
+            <div class="step-card reveal">
+                <div class="step-number">01</div>
+                <h3>AI Scans Sources</h3>
+                <p>Our AI engine continuously monitors 35+ data sources across social media, search engines, and marketplaces.</p>
+            </div>
+            <div class="step-card reveal">
+                <div class="step-number">02</div>
+                <h3>Analyzes & Scores</h3>
+                <p>Each trend is analyzed for growth velocity, market size, competition level, and monetization potential.</p>
+            </div>
+            <div class="step-card reveal">
+                <div class="step-number">03</div>
+                <h3>Delivers Results</h3>
+                <p>Top trends with highest scores are delivered to your dashboard daily with actionable insights and strategies.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- About the Creator -->
+    <section class="creator-section" id="creator">
+        <div class="section-header reveal">
+            <span class="section-tag">The Mind Behind</span>
+            <h2 class="section-title">About the Creator</h2>
+        </div>
+        <div class="creator-card reveal">
+            <div class="creator-avatar">AZ</div>
+            <div class="creator-info">
+                <h3>Alessandro Zamboni</h3>
+                <div class="creator-role">Online Marketing Expert & Software Creator</div>
+                <p>Alessandro Zamboni is a seasoned online marketing expert with over 18 years of experience in digital product creation, niche research, and trend analysis. He has created and launched hundreds of successful products, helping thousands of entrepreneurs discover profitable opportunities.</p>
+                <p>With Trend Radar, Alessandro combined his deep expertise in trend spotting with cutting-edge AI technology to create a tool that does in seconds what used to take hours of manual research.</p>
+                <div class="creator-stats">
+                    <div class="creator-stat-item">
+                        <div class="num">18+</div>
+                        <div class="label">Years Experience</div>
+                    </div>
+                    <div class="creator-stat-item">
+                        <div class="num">300+</div>
+                        <div class="label">Products Created</div>
+                    </div>
+                    <div class="creator-stat-item">
+                        <div class="num">50K+</div>
+                        <div class="label">Customers Served</div>
+                    </div>
+                </div>
+                <div class="creator-social">
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    <a href="#"><i class="fab fa-youtube"></i></a>
+                    <a href="#"><i class="fas fa-globe"></i></a>
+                </div>
+                <div class="zamboni-brand">ZAMBONI INTERNATIONAL</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="testimonials-section">
+        <div class="section-header reveal">
+            <span class="section-tag">What Users Say</span>
+            <h2 class="section-title">Loved by Marketers<br>& Entrepreneurs</h2>
+        </div>
+        <div class="testimonials-grid">
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">
+                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                </div>
+                <p class="testimonial-text">"Trend Radar completely changed how I find new niches. What used to take me 3-4 hours now takes seconds. The AI scoring is incredibly accurate!"</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">MK</div>
+                    <div>
+                        <div class="testimonial-name">Marcus K.</div>
+                        <div class="testimonial-role">Digital Marketer</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">
+                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                </div>
+                <p class="testimonial-text">"I found a trending niche through Trend Radar and built a $10K/month business around it within 3 months. This tool is a goldmine!"</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">SL</div>
+                    <div>
+                        <div class="testimonial-name">Sarah L.</div>
+                        <div class="testimonial-role">E-Commerce Entrepreneur</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">
+                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                </div>
+                <p class="testimonial-text">"As a content creator, staying ahead of trends is everything. Trend Radar gives me an unfair advantage. The daily niches feature is brilliant."</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">JR</div>
+                    <div>
+                        <div class="testimonial-name">James R.</div>
+                        <div class="testimonial-role">Content Creator</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section" id="cta">
+        <div class="cta-box reveal">
+            <h2>Ready to Find Your<br>Next Winning Trend?</h2>
+            <p>Join 5,000+ marketers and entrepreneurs who are already using Trend Radar to discover profitable opportunities before anyone else.</p>
+            <a href="#" class="btn-primary" id="ctaBtn">
+                <i class="fas fa-rocket"></i> GET TREND RADAR NOW!
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-logo">TREND RADAR</div>
+            <div class="footer-links">
+                <a href="#features">Features</a>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#creator">About</a>
+                <a href="#" id="openPrivacyFooter">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Contact</a>
+            </div>
+            <div class="footer-copy">
+                &copy; 2025 Trend Radar — Zamboni International. All Rights Reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Privacy Policy Modal -->
+    <div class="modal-overlay" id="privacyModal">
+        <div class="modal-box">
+            <button class="modal-close" id="closePrivacy"><i class="fas fa-times"></i></button>
+            <h2>Privacy Policy</h2>
+            <p><strong>Last Updated:</strong> January 2025</p>
+
+            <h4>1. Information We Collect</h4>
+            <p>We collect information you provide directly to us, such as your name, email address, and payment information when you purchase Trend Radar. We also automatically collect certain information when you use our software, including your IP address, browser type, device information, and usage data.</p>
+
+            <h4>2. How We Use Your Information</h4>
+            <p>We use the information we collect to provide, maintain, and improve Trend Radar software, process transactions, send you technical notices and updates, respond to your inquiries, and protect the rights and safety of Trend Radar and our users.</p>
+
+            <h4>3. Information Sharing</h4>
+            <p>We do not sell, trade, or rent your personal information to third parties. We may share your information with trusted service providers who assist us in operating our software, processing payments, or delivering services, provided they agree to keep your information confidential.</p>
+
+            <h4>4. Data Security</h4>
+            <p>We implement industry-standard security measures to protect your personal information. However, no method of transmission over the Internet or electronic storage is 100% secure, and we cannot guarantee absolute security.</p>
+
+            <h4>5. Cookies</h4>
+            <p>We use cookies and similar tracking technologies to enhance your experience on our website, analyze trends, and gather demographic information. You can control cookies through your browser settings.</p>
+
+            <h4>6. Your Rights</h4>
+            <p>You have the right to access, correct, or delete your personal information at any time. You may also opt out of receiving promotional communications from us by following the unsubscribe link in our emails.</p>
+
+            <h4>7. Contact Us</h4>
+            <p>If you have any questions about this Privacy Policy, please contact us at support@trendradar.ai or through Zamboni International's official channels.</p>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMsg">Success!</span>
+    </div>
+
+    <script>
+        // ===== HAMBURGER MENU =====
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const closeMobile = document.getElementById('closeMobile');
+
+        hamburgerBtn.addEventListener('click', () => mobileMenu.classList.add('active'));
+        closeMobile.addEventListener('click', () => mobileMenu.classList.remove('active'));
+        document.querySelectorAll('.mobile-link').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.remove('active'));
+        });
+
+        // ===== PRIVACY MODAL =====
+        const privacyModal = document.getElementById('privacyModal');
+        const openPrivacy = document.getElementById('openPrivacy');
+        const openPrivacyMobile = document.getElementById('openPrivacyMobile');
+        const openPrivacyFooter = document.getElementById('openPrivacyFooter');
+        const closePrivacy = document.getElementById('closePrivacy');
+
+        function openModal(e) {
+            e.preventDefault();
+            privacyModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeModal() {
+            privacyModal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        openPrivacy.addEventListener('click', openModal);
+        openPrivacyMobile.addEventListener('click', openModal);
+        openPrivacyFooter.addEventListener('click', openModal);
+        closePrivacy.addEventListener('click', closeModal);
+        privacyModal.addEventListener('click', (e) => {
+            if (e.target === privacyModal) closeModal();
+        });
+
+        // ===== TOAST =====
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            toastMsg.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ===== CTA BUTTON =====
+        document.getElementById('ctaBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('🎉 Redirecting to Trend Radar checkout...');
+        });
+
+        // ===== SCROLL REVEAL =====
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // ===== COUNTER ANIMATION =====
+        const statNumbers = document.querySelectorAll('.stat-number[data-target]');
+        let countersStarted = false;
+
+        function animateCounters() {
+            statNumbers.forEach(num => {
+                const target = parseInt(num.dataset.target);
+                const suffix = num.dataset.suffix || '';
+                const duration = 2000;
+                const startTime = performance.now();
+
+                function update(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    const current = Math.round(target * eased);
+                    num.textContent = current.toLocaleString() + suffix;
+                    if (progress < 1) requestAnimationFrame(update);
+                }
+                requestAnimationFrame(update);
+            });
+        }
+
+        const statsSection = document.querySelector('.stats-section');
+        const statsObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !countersStarted) {
+                    countersStarted = true;
+                    animateCounters();
+                }
+            });
+        }, { threshold: 0.3 });
+        statsObserver.observe(statsSection);
+
+        // ===== TREND BAR ANIMATION =====
+        const barFills = document.querySelectorAll('.lc-trend-bar-fill');
+        barFills.forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0';
+            const barObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        setTimeout(() => { bar.style.width = width; }, 300);
+                        barObserver.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.5 });
+            barObserver.observe(bar);
+        });
+
+        // ===== NAVBAR SCROLL EFFECT =====
+        let lastScroll = 0;
+        const navbar = document.querySelector('.navbar');
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.scrollY;
+            if (currentScroll > 100) {
+                navbar.style.boxShadow = '0 4px 30px rgba(0,0,0,0.3)';
+            } else {
+                navbar.style.boxShadow = 'none';
+            }
+            lastScroll = currentScroll;
+        });
+
+        // ===== KEYBOARD ESC TO CLOSE =====
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                mobileMenu.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
